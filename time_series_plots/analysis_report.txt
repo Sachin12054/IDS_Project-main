@@ -1,0 +1,44 @@
+
+======================================================================
+              TIME SERIES ANALYSIS SUMMARY REPORT
+              IDS Network Traffic Analysis
+======================================================================
+Generated: 2026-01-22 12:18:24
+======================================================================
+
+1. DATA OVERVIEW
+----------------
+   Total Records: 1,999,980
+   Total Attacks: 1,026,840
+   Attack Rate: 51.3%
+   Date Range: 2018-02-14 01:01:21 to 2018-03-02 12:59:59
+
+2. PEAK HOURS ANALYSIS
+----------------------
+   Peak Attack Hours: [1, 2, 3, 9, 10, 11]
+   
+3. STATIONARITY TESTS
+---------------------
+   ADF Test p-value: 0.0001235313013933271
+   KPSS Test p-value: 0.1
+   Series Stationary: True
+
+4. BURST DETECTION
+------------------
+   Burst Events: 19
+   Burst Threshold: 402.5
+
+5. PLOTS GENERATED
+------------------
+   [1] 01_time_series_overview.png
+   [2] 02_daily_seasonal_pattern.png
+   [3] 03_weekly_pattern.png
+   [4] 04_peak_hours_analysis.png
+   [5] 05_decomposition.png
+   [6] 06_stationarity_tests.png
+   [7] 07_acf_pacf_analysis.png
+   [8] 08_burst_detection.png
+
+======================================================================
+                         END OF REPORT
+======================================================================
