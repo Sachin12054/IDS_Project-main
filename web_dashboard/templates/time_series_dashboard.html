@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time Series Dashboard - IDS Analytics</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --info: #06b6d4;
+            --dark: #1e1e2e;
+            --darker: #13131a;
+            --card: #252536;
+            --text: #e2e8f0;
+            --text-muted: #94a3b8;
+            --border: rgba(255,255,255,0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--darker);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 220px;
+            background: var(--dark);
+            padding: 20px;
+            border-right: 1px solid var(--border);
+            z-index: 100;
+            overflow-y: auto;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo i {
+            font-size: 28px;
+            color: var(--primary);
+        }
+
+        .logo-text h1 {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .logo-text p {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .nav-menu {
+            list-style: none;
+        }
+
+        .nav-item {
+            margin-bottom: 6px;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .nav-link:hover {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+        }
+
+        .nav-link.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .nav-link i {
+            width: 18px;
+            text-align: center;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 220px;
+            padding: 25px;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header h2 {
+            font-size: 26px;
+            font-weight: 700;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .status-badge {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-badge i {
+            font-size: 10px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 14px;
+        }
+
+        .stat-info {
+            flex: 1;
+        }
+
+        .stat-title {
+            font-size: 13px;
+            color: var(--text-muted);
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .stat-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .stat-icon.blue {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+        }
+
+        .stat-icon.red {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        .stat-icon.green {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+
+        .stat-icon.yellow {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+        }
+
+        /* Charts */
+        .chart-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .chart-card {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .chart-card.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .chart-title i {
+            color: var(--primary);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 320px;
+        }
+
+        .chart-container.small {
+            height: 280px;
+        }
+
+        .chart-container.medium {
+            height: 350px;
+        }
+
+        .chart-container.large {
+            height: 400px;
+        }
+
+        /* Live Feed */
+        .live-feed {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .feed-item {
+            padding: 12px;
+            margin-bottom: 8px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 8px;
+            border-left: 3px solid var(--success);
+            transition: all 0.2s;
+        }
+
+        .feed-item.attack {
+            border-left-color: var(--danger);
+        }
+
+        .feed-item:hover {
+            background: rgba(255,255,255,0.06);
+        }
+
+        .feed-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .feed-ip {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .feed-time {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .feed-details {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+        }
+
+        .feed-label {
+            color: var(--text-muted);
+        }
+
+        .feed-confidence {
+            font-weight: 600;
+        }
+
+        .feed-confidence.high {
+            color: var(--success);
+        }
+
+        /* Model Cards */
+        .models-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .model-card {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        .model-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .model-badge.linear {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        .model-badge.nonlinear {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+
+        .model-badge.dl {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+        }
+
+        .model-badge.best {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--warning);
+        }
+
+        .model-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 14px;
+        }
+
+        .model-name {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+
+        .model-params {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+        }
+
+        .model-metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .metric {
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .metric-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        /* Seasonal Patterns */
+        .patterns-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .pattern-card {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .pattern-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .pattern-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+        }
+
+        .pattern-title {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .peak-info {
+            margin: 10px 0;
+            padding: 10px;
+            background: rgba(239, 68, 68, 0.05);
+            border-radius: 8px;
+            border-left: 3px solid var(--danger);
+        }
+
+        .peak-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .peak-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--danger);
+        }
+
+        /* Loading */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--dark);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--card);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary);
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .chart-row {
+                grid-template-columns: 1fr;
+            }
+            .patterns-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo">
+            <i class="fas fa-chart-line"></i>
+            <div class="logo-text">
+                <h1>IDS<span style="color: var(--primary)">Shield</span></h1>
+                <p>Time Series</p>
+            </div>
+        </div>
+
+        <ul class="nav-menu">
+            <li class="nav-item">
+                <a href="http://localhost:5000" class="nav-link">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#" class="nav-link active">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Time Series</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#models" class="nav-link">
+                    <i class="fas fa-brain"></i>
+                    <span>Models</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#analytics" class="nav-link">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Analytics</span>
+                </a>
+            </li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Header -->
+        <div class="header">
+            <div>
+                <h2>Time Series Analysis Dashboard</h2>
+                <p style="color: var(--text-muted); margin-top: 6px; font-size: 13px;">Network traffic patterns, forecasting & anomaly detection</p>
+            </div>
+            <div class="header-actions">
+                <div class="status-badge">
+                    <i class="fas fa-circle"></i>
+                    System Active
+                </div>
+                <button class="btn btn-primary" onclick="refreshAll()">
+                    <i class="fas fa-sync"></i>
+                    Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-info">
+                        <div class="stat-title">Total Network Flows</div>
+                        <div class="stat-value" id="totalFlows">-</div>
+                    </div>
+                    <div class="stat-icon blue">
+                        <i class="fas fa-network-wired"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-info">
+                        <div class="stat-title">Attacks Detected</div>
+                        <div class="stat-value" id="attacksDetected" style="color: var(--danger);">-</div>
+                    </div>
+                    <div class="stat-icon red">
+                        <i class="fas fa-shield-virus"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-info">
+                        <div class="stat-title">Benign Traffic</div>
+                        <div class="stat-value" id="benignTraffic" style="color: var(--success);">-</div>
+                    </div>
+                    <div class="stat-icon green">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-info">
+                        <div class="stat-title">Model Accuracy</div>
+                        <div class="stat-value" id="modelAccuracy" style="color: var(--warning);">-</div>
+                    </div>
+                    <div class="stat-icon yellow">
+                        <i class="fas fa-percent"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Traffic Timeline and Attack Distribution -->
+        <div class="chart-row">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">
+                        <i class="fas fa-chart-area"></i>
+                        Traffic Timeline (24h)
+                    </h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="trafficTimelineChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">
+                        <i class="fas fa-chart-pie"></i>
+                        Attack Distribution
+                    </h3>
+                </div>
+                <div class="chart-container small">
+                    <canvas id="attackDistChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Test Data Distribution and Live Feed -->
+        <div class="chart-row">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">
+                        <i class="fas fa-chart-pie"></i>
+                        Test Data Attack Distribution
+                    </h3>
+                </div>
+                <div class="chart-container small">
+                    <canvas id="testDistChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">
+                        <i class="fas fa-rss"></i>
+                        Live Traffic Feed
+                    </h3>
+                </div>
+                <div class="live-feed" id="liveFeed">
+                    <div class="loading"><div class="spinner"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Model Performance -->
+        <div class="chart-card full-width">
+            <div class="chart-header">
+                <h3 class="chart-title">
+                    <i class="fas fa-brain"></i>
+                    Model Performance (ML & DL)
+                </h3>
+            </div>
+            <div class="models-grid" id="modelPerformance">
+                <div class="loading"><div class="spinner"></div></div>
+            </div>
+        </div>
+
+        <!-- Time Series Models Comparison -->
+        <h3 style="margin: 30px 0 15px 0; font-size: 20px; display: flex; align-items: center; gap: 10px;" id="models">
+            <i class="fas fa-chart-line" style="color: var(--primary);"></i>
+            Time Series Models Comparison
+        </h3>
+
+        <div class="models-grid" id="tsModelsComparison">
+            <div class="loading"><div class="spinner"></div></div>
+        </div>
+
+        <!-- RMSE Comparison and Feature Importance -->
+        <div class="chart-row">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">
+                        <i class="fas fa-chart-bar"></i>
+                        RMSE Comparison
+                    </h3>
+                </div>
+                <div class="chart-container medium">
+                    <canvas id="rmseChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">
+                        <i class="fas fa-star"></i>
+                        Feature Importance (Top 10)
+                    </h3>
+                </div>
+                <div class="chart-container medium">
+                    <canvas id="featureChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Forecast Charts -->
+        <div class="chart-row">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title" style="color: var(--danger);">
+                        <i class="fas fa-chart-line"></i>
+                        SARIMA Forecast
+                    </h3>
+                    <span class="model-badge linear">LINEAR</span>
+                </div>
+                <div class="chart-container large">
+                    <canvas id="sarimaForecastChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title" style="color: var(--primary);">
+                        <i class="fas fa-brain"></i>
+                        LSTM Forecast
+                    </h3>
+                    <span class="model-badge dl best">⭐ BEST</span>
+                </div>
+                <div class="chart-container large">
+                    <canvas id="lstmForecastChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistical Analysis -->
+        <h3 style="margin: 30px 0 15px 0; font-size: 20px; display: flex; align-items: center; gap: 10px;" id="analytics">
+            <i class="fas fa-wave-square" style="color: var(--primary);"></i>
+            Statistical Analysis & Seasonal Patterns
+        </h3>
+
+        <!-- ACF and PACF -->
+        <div class="chart-row">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">
+                        <i class="fas fa-project-diagram"></i>
+                        Autocorrelation Function (ACF)
+                    </h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="acfChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">
+                        <i class="fas fa-project-diagram"></i>
+                        Partial Autocorrelation (PACF)
+                    </h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="pacfChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seasonal Patterns -->
+        <div class="patterns-grid">
+            <div class="pattern-card">
+                <div class="pattern-header">
+                    <div class="pattern-icon">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <h3 class="pattern-title">24-Hour Pattern</h3>
+                </div>
+                <div class="chart-container small">
+                    <canvas id="pattern24hChart"></canvas>
+                </div>
+                <div class="peak-info">
+                    <div class="peak-label">Peak Attack Hours</div>
+                    <div class="peak-value" id="peakHours24">-</div>
+                </div>
+            </div>
+
+            <div class="pattern-card">
+                <div class="pattern-header">
+                    <div class="pattern-icon">
+                        <i class="fas fa-calendar-week"></i>
+                    </div>
+                    <h3 class="pattern-title">Weekly Pattern</h3>
+                </div>
+                <div class="chart-container small">
+                    <canvas id="patternWeeklyChart"></canvas>
+                </div>
+                <div class="peak-info">
+                    <div class="peak-label">Peak Attack Days</div>
+                    <div class="peak-value" id="peakDaysWeekly">-</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 48h and 72h Patterns -->
+        <div class="chart-card full-width">
+            <div class="chart-header">
+                <h3 class="chart-title">
+                    <i class="fas fa-calendar-alt"></i>
+                    Multi-Day Seasonal Patterns (48h & 72h)
+                </h3>
+            </div>
+            <div class="chart-container large">
+                <canvas id="multiDayChart"></canvas>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Chart.js default config
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.borderColor = 'rgba(255,255,255,0.05)';
+
+        const chartConfig = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#e2e8f0',
+                        font: { size: 11 }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: { color: 'rgba(255,255,255,0.05)' },
+                    ticks: { color: '#94a3b8', font: { size: 10 } }
+                },
+                y: {
+                    grid: { color: 'rgba(255,255,255,0.05)' },
+                    ticks: { color: '#94a3b8', font: { size: 10 } }
+                }
+            }
+        };
+
+        let charts = {};
+
+        // Initialize Dashboard
+        async function initDashboard() {
+            try {
+                await Promise.all([
+                    loadStats(),
+                    loadTrafficTimeline(),
+                    loadAttackDistribution(),
+                    loadTestDistribution(),
+                    loadLiveFeed(),
+                    loadModelPerformance(),
+                    loadTSModelsComparison(),
+                    loadRMSEComparison(),
+                    loadForecasts(),
+                    loadACFPACF(),
+                    loadSeasonalPatterns()
+                ]);
+            } catch (error) {
+                console.error('Error initializing dashboard:', error);
+            }
+        }
+
+        // Load Stats
+        async function loadStats() {
+            try {
+                const response = await fetch('/api/time_series/stats');
+                const data = await response.json();
+                
+                document.getElementById('totalFlows').textContent = data.total_flows.toLocaleString();
+                document.getElementById('attacksDetected').textContent = data.attacks_detected.toLocaleString();
+                document.getElementById('benignTraffic').textContent = data.benign_traffic.toLocaleString();
+                document.getElementById('modelAccuracy').textContent = data.model_accuracy + '%';
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        // Load Traffic Timeline (24h)
+        async function loadTrafficTimeline() {
+            try {
+                const response = await fetch('/api/time_series/traffic_timeline');
+                const data = await response.json();
+                
+                const ctx = document.getElementById('trafficTimelineChart').getContext('2d');
+                if (charts.timeline) charts.timeline.destroy();
+                
+                charts.timeline = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.map(d => d.hour),
+                        datasets: [
+                            {
+                                label: 'Benign',
+                                data: data.map(d => d.benign),
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                fill: true,
+                                tension: 0.4
+                            },
+                            {
+                                label: 'Attacks',
+                                data: data.map(d => d.attacks),
+                                borderColor: '#ef4444',
+                                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                                fill: true,
+                                tension: 0.4
+                            }
+                        ]
+                    },
+                    options: chartConfig
+                });
+            } catch (error) {
+                console.error('Error loading timeline:', error);
+            }
+        }
+
+        // Load Attack Distribution
+        async function loadAttackDistribution() {
+            try {
+                const response = await fetch('/api/time_series/attack_distribution');
+                const data = await response.json();
+                
+                const ctx = document.getElementById('attackDistChart').getContext('2d');
+                if (charts.attackDist) charts.attackDist.destroy();
+                
+                // Colors for 6 attack types: Bot, Infiltration, Brute Force-Web, Brute Force-XSS, SQL Injection, DDoS
+                const colors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'];
+                
+                charts.attackDist = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            data: data.values,
+                            backgroundColor: colors,
+                            borderWidth: 2,
+                            borderColor: '#252536'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    color: '#e2e8f0',
+                                    font: { size: 10 },
+                                    padding: 10
+                                }
+                            }
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error loading attack distribution:', error);
+            }
+        }
+
+        // Load Test Data Distribution
+        async function loadTestDistribution() {
+            try {
+                const response = await fetch('/api/time_series/test_attack_distribution');
+                const data = await response.json();
+                
+                const ctx = document.getElementById('testDistChart').getContext('2d');
+                if (charts.testDist) charts.testDist.destroy();
+                
+                // Colors for 5 attack types in test data: Bot, Infiltration, Brute Force-Web, Brute Force-XSS, SQL Injection
+                const colors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6'];
+                
+                charts.testDist = new Chart(ctx, {
+                    type: 'pie',
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            data: data.values,
+                            backgroundColor: colors,
+                            borderWidth: 2,
+                            borderColor: '#252536'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    color: '#e2e8f0',
+                                    font: { size: 10 },
+                                    padding: 8
+                                }
+                            }
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error loading test distribution:', error);
+            }
+        }
+
+        // Load Live Traffic Feed
+        async function loadLiveFeed() {
+            try {
+                const response = await fetch('/api/time_series/live_traffic');
+                const data = await response.json();
+                
+                const feedHtml = data.map(item => `
+                    <div class="feed-item ${item.is_attack ? 'attack' : ''}">
+                        <div class="feed-header">
+                            <span class="feed-ip">${item.source_ip} → ${item.dest_ip}</span>
+                            <span class="feed-time">${item.timestamp}</span>
+                        </div>
+                        <div class="feed-details">
+                            <span class="feed-label">${item.protocol} | ${item.label}</span>
+                            <span class="feed-confidence high">${item.confidence}%</span>
+                        </div>
+                    </div>
+                `).join('');
+                
+                document.getElementById('liveFeed').innerHTML = feedHtml;
+            } catch (error) {
+                console.error('Error loading live feed:', error);
+            }
+        }
+
+        // Load Model Performance
+        async function loadModelPerformance() {
+            try {
+                const response = await fetch('/api/time_series/model_performance');
+                const data = await response.json();
+                
+                const modelsHtml = data.map(model => `
+                    <div class="model-card">
+                        <div class="model-icon ${model.type === 'dl' ? 'blue' : 'green'}">
+                            <i class="fas fa-${model.type === 'dl' ? 'brain' : 'tree'}"></i>
+                        </div>
+                        <div class="model-name">${model.name}</div>
+                        <div class="model-params">${model.type === 'dl' ? 'Deep Learning' : 'Machine Learning'}</div>
+                        <div class="model-metrics">
+                            <div class="metric">
+                                <div class="metric-label">Accuracy</div>
+                                <div class="metric-value" style="color: var(--success);">${model.accuracy}%</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">F1 Score</div>
+                                <div class="metric-value" style="color: var(--primary);">${model.f1_score}%</div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+                
+                document.getElementById('modelPerformance').innerHTML = modelsHtml;
+            } catch (error) {
+                console.error('Error loading model performance:', error);
+            }
+        }
+
+        // Load Time Series Models Comparison
+        async function loadTSModelsComparison() {
+            try {
+                const response = await fetch('/api/time_series/model_comparison');
+                const data = await response.json();
+                
+                let modelsHtml = '';
+                
+                // SARIMA
+                modelsHtml += `
+                    <div class="model-card">
+                        <span class="model-badge linear">LINEAR</span>
+                        <div class="model-icon red">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <div class="model-name">${data.linear.name}</div>
+                        <div class="model-params">${data.linear.parameters}</div>
+                        <div class="model-metrics">
+                            <div class="metric">
+                                <div class="metric-label">RMSE</div>
+                                <div class="metric-value" style="color: var(--danger);">${data.linear.rmse}</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">MAE</div>
+                                <div class="metric-value">${data.linear.mae}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // Non-linear models
+                data.nonlinear.forEach(model => {
+                    modelsHtml += `
+                        <div class="model-card">
+                            <span class="model-badge nonlinear">NON-LINEAR</span>
+                            <div class="model-icon green">
+                                <i class="fas fa-project-diagram"></i>
+                            </div>
+                            <div class="model-name">${model.name}</div>
+                            <div class="model-params">${model.parameters}</div>
+                            <div class="model-metrics">
+                                <div class="metric">
+                                    <div class="metric-label">RMSE</div>
+                                    <div class="metric-value" style="color: var(--success);">${model.rmse}</div>
+                                </div>
+                                <div class="metric">
+                                    <div class="metric-label">MAE</div>
+                                    <div class="metric-value">${model.mae}</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                // LSTM
+                modelsHtml += `
+                    <div class="model-card">
+                        <span class="model-badge dl">DEEP LEARNING</span>
+                        <span class="model-badge best">⭐ BEST</span>
+                        <div class="model-icon blue">
+                            <i class="fas fa-brain"></i>
+                        </div>
+                        <div class="model-name">${data.deep_learning.name}</div>
+                        <div class="model-params">${data.deep_learning.parameters}</div>
+                        <div class="model-metrics">
+                            <div class="metric">
+                                <div class="metric-label">RMSE</div>
+                                <div class="metric-value" style="color: var(--primary);">${data.deep_learning.rmse}</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">MAE</div>
+                                <div class="metric-value">${data.deep_learning.mae}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                document.getElementById('tsModelsComparison').innerHTML = modelsHtml;
+            } catch (error) {
+                console.error('Error loading TS models comparison:', error);
+            }
+        }
+
+        // Load RMSE Comparison
+        async function loadRMSEComparison() {
+            try {
+                const response = await fetch('/api/time_series/model_comparison');
+                const data = await response.json();
+                
+                const ctx = document.getElementById('rmseChart').getContext('2d');
+                if (charts.rmse) charts.rmse.destroy();
+                
+                const models = [
+                    { name: 'SARIMA (Linear)', rmse: data.linear.rmse, mae: data.linear.mae, color: '#ef4444' },
+                    ...data.nonlinear.map(m => ({ name: m.name, rmse: m.rmse, mae: m.mae, color: '#10b981' })),
+                    { name: 'LSTM (Deep Learning)', rmse: data.deep_learning.rmse, mae: data.deep_learning.mae, color: '#6366f1' }
+                ];
+                
+                charts.rmse = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: models.map(m => m.name),
+                        datasets: [
+                            {
+                                label: 'RMSE',
+                                data: models.map(m => m.rmse),
+                                backgroundColor: models.map(m => m.color + '80'),
+                                borderColor: models.map(m => m.color),
+                                borderWidth: 2
+                            },
+                            {
+                                label: 'MAE',
+                                data: models.map(m => m.mae),
+                                backgroundColor: models.map(m => m.color + '40'),
+                                borderColor: models.map(m => m.color),
+                                borderWidth: 2
+                            }
+                        ]
+                    },
+                    options: {
+                        ...chartConfig,
+                        plugins: {
+                            ...chartConfig.plugins,
+                            title: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+                
+                // Feature Importance (placeholder)
+                const featCtx = document.getElementById('featureChart').getContext('2d');
+                if (charts.features) charts.features.destroy();
+                
+                charts.features = new Chart(featCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['rolling_mean_6', 'lag_1', 'lag_2', 'lag_17', 'rolling_mean_24', 'hour', 'lag_3', 'rolling_std_6', 'day_of_week', 'is_weekend'],
+                        datasets: [{
+                            label: 'Importance',
+                            data: [1.0, 0.85, 0.62, 0.58, 0.52, 0.48, 0.45, 0.42, 0.38, 0.35],
+                            backgroundColor: '#10b981',
+                            borderColor: '#10b981',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        ...chartConfig,
+                        indexAxis: 'y',
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error loading RMSE comparison:', error);
+            }
+        }
+
+        // Load Forecasts
+        async function loadForecasts() {
+            try {
+                // SARIMA Forecast
+                const sarimaResp = await fetch('/api/time_series/forecast/sarima');
+                const sarimaData = await sarimaResp.json();
+                
+                const sarimaCtx = document.getElementById('sarimaForecastChart').getContext('2d');
+                if (charts.sarima) charts.sarima.destroy();
+                
+                charts.sarima = new Chart(sarimaCtx, {
+                    type: 'line',
+                    data: {
+                        labels: sarimaData.timestamps,
+                        datasets: [
+                            {
+                                label: 'Actual',
+                                data: sarimaData.actual,
+                                borderColor: '#94a3b8',
+                                backgroundColor: 'transparent',
+                                borderWidth: 2,
+                                pointRadius: 2
+                            },
+                            {
+                                label: 'SARIMA Forecast',
+                                data: sarimaData.forecast,
+                                borderColor: '#ef4444',
+                                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                                borderWidth: 2,
+                                borderDash: [5, 5],
+                                pointRadius: 3,
+                                pointBackgroundColor: '#ef4444'
+                            }
+                        ]
+                    },
+                    options: {
+                        ...chartConfig,
+                        scales: {
+                            x: {
+                                ...chartConfig.scales.x,
+                                ticks: {
+                                    ...chartConfig.scales.x.ticks,
+                                    maxTicksLimit: 10
+                                }
+                            },
+                            y: chartConfig.scales.y
+                        }
+                    }
+                });
+                
+                // LSTM Forecast
+                const lstmResp = await fetch('/api/time_series/forecast/lstm');
+                const lstmData = await lstmResp.json();
+                
+                const lstmCtx = document.getElementById('lstmForecastChart').getContext('2d');
+                if (charts.lstm) charts.lstm.destroy();
+                
+                charts.lstm = new Chart(lstmCtx, {
+                    type: 'line',
+                    data: {
+                        labels: lstmData.timestamps,
+                        datasets: [
+                            {
+                                label: 'Actual',
+                                data: lstmData.actual,
+                                borderColor: '#94a3b8',
+                                backgroundColor: 'transparent',
+                                borderWidth: 2,
+                                pointRadius: 2
+                            },
+                            {
+                                label: 'LSTM Forecast',
+                                data: lstmData.forecast,
+                                borderColor: '#6366f1',
+                                backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                                borderWidth: 2,
+                                borderDash: [5, 5],
+                                pointRadius: 3,
+                                pointBackgroundColor: '#6366f1'
+                            }
+                        ]
+                    },
+                    options: {
+                        ...chartConfig,
+                        scales: {
+                            x: {
+                                ...chartConfig.scales.x,
+                                ticks: {
+                                    ...chartConfig.scales.x.ticks,
+                                    maxTicksLimit: 10
+                                }
+                            },
+                            y: chartConfig.scales.y
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error loading forecasts:', error);
+            }
+        }
+
+        // Load ACF and PACF
+        async function loadACFPACF() {
+            try {
+                const response = await fetch('/api/time_series/acf_pacf');
+                const data = await response.json();
+                
+                // ACF Chart
+                const acfCtx = document.getElementById('acfChart').getContext('2d');
+                if (charts.acf) charts.acf.destroy();
+                
+                charts.acf = new Chart(acfCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: data.lags,
+                        datasets: [{
+                            label: 'ACF',
+                            data: data.acf,
+                            backgroundColor: '#3b82f6',
+                            borderColor: '#3b82f6',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        ...chartConfig,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            x: chartConfig.scales.x,
+                            y: {
+                                ...chartConfig.scales.y,
+                                min: -1,
+                                max: 1
+                            }
+                        }
+                    }
+                });
+                
+                // PACF Chart
+                const pacfCtx = document.getElementById('pacfChart').getContext('2d');
+                if (charts.pacf) charts.pacf.destroy();
+                
+                charts.pacf = new Chart(pacfCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: data.lags,
+                        datasets: [{
+                            label: 'PACF',
+                            data: data.pacf,
+                            backgroundColor: '#10b981',
+                            borderColor: '#10b981',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        ...chartConfig,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            x: chartConfig.scales.x,
+                            y: {
+                                ...chartConfig.scales.y,
+                                min: -1,
+                                max: 1
+                            }
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error loading ACF/PACF:', error);
+            }
+        }
+
+        // Load Seasonal Patterns
+        async function loadSeasonalPatterns() {
+            try {
+                const response = await fetch('/api/time_series/seasonal_patterns');
+                const data = await response.json();
+                
+                // 24h Pattern
+                const ctx24 = document.getElementById('pattern24hChart').getContext('2d');
+                if (charts.pattern24) charts.pattern24.destroy();
+                
+                charts.pattern24 = new Chart(ctx24, {
+                    type: 'line',
+                    data: {
+                        labels: data.pattern_24h.map(d => d.hour + 'h'),
+                        datasets: [
+                            {
+                                label: 'Total Traffic',
+                                data: data.pattern_24h.map(d => d.total_traffic),
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                fill: true,
+                                tension: 0.4
+                            },
+                            {
+                                label: 'Attack Traffic',
+                                data: data.pattern_24h.map(d => d.attack_traffic),
+                                borderColor: '#ef4444',
+                                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                                fill: true,
+                                tension: 0.4
+                            }
+                        ]
+                    },
+                    options: chartConfig
+                });
+                
+                document.getElementById('peakHours24').textContent = data.peak_hours.map(h => h + 'h').join(', ');
+                
+                // Weekly Pattern
+                const ctxWeek = document.getElementById('patternWeeklyChart').getContext('2d');
+                if (charts.patternWeek) charts.patternWeek.destroy();
+                
+                charts.patternWeek = new Chart(ctxWeek, {
+                    type: 'bar',
+                    data: {
+                        labels: data.pattern_weekly.map(d => d.day),
+                        datasets: [
+                            {
+                                label: 'Total Traffic',
+                                data: data.pattern_weekly.map(d => d.total_traffic),
+                                backgroundColor: '#10b981',
+                                borderColor: '#10b981',
+                                borderWidth: 1
+                            },
+                            {
+                                label: 'Attack Traffic',
+                                data: data.pattern_weekly.map(d => d.attack_traffic),
+                                backgroundColor: '#ef4444',
+                                borderColor: '#ef4444',
+                                borderWidth: 1
+                            }
+                        ]
+                    },
+                    options: chartConfig
+                });
+                
+                document.getElementById('peakDaysWeekly').textContent = data.peak_days.join(', ');
+                
+                // Multi-day (48h + 72h combined)
+                const ctxMulti = document.getElementById('multiDayChart').getContext('2d');
+                if (charts.multiDay) charts.multiDay.destroy();
+                
+                charts.multiDay = new Chart(ctxMulti, {
+                    type: 'line',
+                    data: {
+                        labels: data.pattern_72h.map((d, i) => (i % 6 === 0 ? `${i}h` : '')),
+                        datasets: [
+                            {
+                                label: '72h Total Traffic',
+                                data: data.pattern_72h.map(d => d.total_traffic),
+                                borderColor: '#6366f1',
+                                backgroundColor: 'rgba(99, 102, 241, 0.05)',
+                                fill: true,
+                                tension: 0.4,
+                                pointRadius: 0
+                            },
+                            {
+                                label: '72h Attack Traffic',
+                                data: data.pattern_72h.map(d => d.attack_traffic),
+                                borderColor: '#ef4444',
+                                backgroundColor: 'rgba(239, 68, 68, 0.05)',
+                                fill: true,
+                                tension: 0.4,
+                                pointRadius: 0
+                            }
+                        ]
+                    },
+                    options: {
+                        ...chartConfig,
+                        scales: {
+                            x: {
+                                ...chartConfig.scales.x,
+                                ticks: {
+                                    ...chartConfig.scales.x.ticks,
+                                    maxTicksLimit: 20
+                                }
+                            },
+                            y: chartConfig.scales.y
+                        }
+                    }
+                });
+            } catch (error) {
+                console.error('Error loading seasonal patterns:', error);
+            }
+        }
+
+        // Refresh All
+        function refreshAll() {
+            location.reload();
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', initDashboard);
+
+        // Auto-refresh live feed every 10 seconds
+        setInterval(loadLiveFeed, 10000);
+    </script>
+</body>
+</html>
